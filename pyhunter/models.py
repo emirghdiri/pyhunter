@@ -68,3 +68,37 @@ class Event:
         extra = self.domaine or (f"user={self.utilisateur}" if self.utilisateur else "")
         return (f"{self.horodatage:%H:%M:%S} {self.source:<8} {self.categorie:<16} "
                 f"{self.action:<20} {flux:<32} {extra}")
+
+
+# Ordre des sévérités, de la plus faible à la plus forte
+ORDRE_SEVERITE = {"basse": 1, "moyenne": 2, "haute": 3, "critique": 4}
+
+
+@dataclass
+class Alerte:
+    """Résultat d'une règle de détection déclenchée (produit par l'étape 3)."""
+
+    regle_id: str                        # ex. "BF-001"
+    titre: str
+    description: str
+    severite: str                        # basse, moyenne, haute, critique
+    attack: list                         # techniques MITRE ATT&CK, ex. ["T1110", "T1078"]
+    groupe: dict                         # ce qui a été regroupé, ex. {"ip_src": "10.0.0.66"}
+    debut: datetime
+    fin: datetime
+    nombre_evenements: int               # événements concernés par l'alerte
+    mesure: str                          # ce qui est mesuré, ex. "port_dst distincts"
+    valeur: int                          # valeur maximale atteinte dans une fenêtre
+    seuil: int
+    fenetre_s: float
+    details: dict = field(default_factory=dict)      # utilisateurs visés, ports, domaines...
+    iocs: list = field(default_factory=list)         # indicateurs de compromission
+    references: list = field(default_factory=list)   # preuves : "auth.log#12", "pcap#1234"...
+    escalade: Optional[str] = None                   # raison de l'aggravation, le cas échéant
+
+    def vers_dict(self):
+        """Version sérialisable en JSON (dates au format ISO 8601)."""
+        d = asdict(self)
+        d["debut"] = self.debut.isoformat()
+        d["fin"] = self.fin.isoformat()
+        return d
