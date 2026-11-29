@@ -1,0 +1,46 @@
+{
+  "description": "Attaques volontairement cachées dans les données synthétiques",
+  "victime": "10.0.0.10",
+  "attaquant": "10.0.0.66",
+  "attaques": [
+    {
+      "id": "SCAN-001",
+      "type": "scan_de_ports",
+      "source": "attack.pcap",
+      "ip_source": "10.0.0.66",
+      "debut": "2026-11-20T09:05:00Z",
+      "ports_testes": 1024,
+      "ports_ouverts": [
+        22,
+        80
+      ],
+      "attack": "T1046"
+    },
+    {
+      "id": "BF-001",
+      "type": "brute_force_ssh",
+      "source": "auth.log",
+      "ip_source": "10.0.0.66",
+      "debut": "2026-11-20T09:07:00Z",
+      "echecs": 30,
+      "compte_compromis": "admin",
+      "succes_a": "2026-11-20T09:08:10Z",
+      "attack": "T1110"
+    },
+    {
+      "id": "DNS-001",
+      "type": "dns_suspect",
+      "source": "attack.pcap",
+      "ip_source": "10.0.0.10",
+      "debut": "2026-11-20T09:15:00Z",
+      "requetes": 20,
+      "domaine_c2": "lab-c2.test",
+      "exemples": [
+        "b94874frhocn9j2q.lab-c2.test",
+        "89uzfk8ut0cvs4f8.lab-c2.test",
+        "gvyie6ivwpvs7hzi.lab-c2.test"
+      ],
+      "attack": "T1071.004"
+    }
+  ]
+}
