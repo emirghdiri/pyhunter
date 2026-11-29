@@ -41,6 +41,19 @@
         "gvyie6ivwpvs7hzi.lab-c2.test"
       ],
       "attack": "T1071.004"
+    },
+    {
+      "id": "BF-002",
+      "type": "brute_force_rdp",
+      "source": "security.evtx",
+      "ip_source": "10.0.0.66",
+      "machine": "WIN-SRV01.lab.test",
+      "debut": "2026-11-20T09:20:00Z",
+      "echecs": 25,
+      "evenement": 4625,
+      "logon_type": 10,
+      "succes": false,
+      "attack": "T1110"
     }
   ]
 }

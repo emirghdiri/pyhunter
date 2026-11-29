@@ -41,9 +41,9 @@ def par_id(alertes):
 
 # ------------------------------ les règles ------------------------------
 
-def test_trois_regles_chargees():
+def test_quatre_regles_chargees():
     regles = charger_regles(REGLES)
-    assert {r.id for r in regles} == {"SCAN-001", "BF-001", "DNS-001"}
+    assert {r.id for r in regles} == {"SCAN-001", "BF-001", "BF-002", "DNS-001"}
 
 
 @pytest.mark.parametrize("texte, secondes", [("60s", 60), ("10min", 600), ("5m", 300), ("1h", 3600), (30, 30)])
@@ -112,7 +112,7 @@ def test_alertes_tracables(alertes, evenements):
 
 def echecs(n, ecart_s, ip="10.0.0.99"):
     return [Event(horodatage=T0 + timedelta(seconds=i * ecart_s), source="auth.log",
-                  categorie="authentification", action="echec", ip_src=ip,
+                  categorie="authentification", action="echec", ip_src=ip, protocole="SSH",
                   utilisateur="root", reference=f"auth.log#{i}") for i in range(n)]
 
 

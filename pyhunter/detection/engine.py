@@ -130,7 +130,6 @@ def _resume_details(evenements):
 
 
 def _iocs(regle, cle_groupe):
-    """Indicateurs de compromission de l'alerte : l'IP ou le domaine en cause."""
     if regle.grouper_par in ("ip_src", "ip_dst"):
         return [{"type": "ip", "valeur": cle_groupe}]
     if regle.grouper_par in ("domaine", "domaine_parent"):
@@ -139,7 +138,6 @@ def _iocs(regle, cle_groupe):
 
 
 def _appliquer_escalade(alerte, regle, cle_groupe, tous):
-    """Aggrave l'alerte si l'événement décrit dans 'escalade' suit l'attaque."""
     esc = regle.escalade
     if not esc:
         return
@@ -159,9 +157,7 @@ def _appliquer_escalade(alerte, regle, cle_groupe, tous):
 
 def appliquer_regle(regle, evenements):
     """Applique une règle à la liste des événements et renvoie ses alertes."""
-    # 1. FILTRER
     selection = [e for e in evenements if correspond(e, regle.filtre)]
-    # 2. GROUPER
     groupes = {}
     for e in selection:
         cle = valeur(e, regle.grouper_par)
@@ -171,7 +167,6 @@ def appliquer_regle(regle, evenements):
     alertes = []
     for cle, groupe in groupes.items():
         groupe.sort(key=lambda e: e.horodatage)
-        # 3. MESURER dans la fenêtre glissante et 4. COMPARER au seuil
         for periode, valeur_max in periodes_en_alerte(groupe, regle):
             alerte = Alerte(
                 regle_id=regle.id, titre=regle.titre, description=regle.description,
@@ -184,7 +179,7 @@ def appliquer_regle(regle, evenements):
                 details=_resume_details(periode), iocs=_iocs(regle, cle),
                 references=[e.reference for e in periode],
             )
-            _appliquer_escalade(alerte, regle, cle, evenements)   # 5. ESCALADER
+            _appliquer_escalade(alerte, regle, cle, evenements)
             alertes.append(alerte)
     return alertes
 

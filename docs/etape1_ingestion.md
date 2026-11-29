@@ -11,6 +11,7 @@ suivante (normalisation) : chaque étape a une seule responsabilité.
 |---|---|---|
 | `pyhunter/ingestion/pcap_reader.py` | `data/attack.pcap` | Bibliothèque scapy (`PcapReader`, lecture paquet par paquet) |
 | `pyhunter/ingestion/authlog_reader.py` | `data/auth.log` | Expressions régulières (module `re`) |
+| `pyhunter/ingestion/evtx_reader.py` | `data/security.evtx` | Bibliothèque python-evtx (décodage binaire → XML), puis `xml.etree` |
 
 ## Lecture du PCAP
 
@@ -59,9 +60,27 @@ pid = 2101   action = echec   utilisateur = admin   ip_src = 10.0.0.66
 port_src = 51002   methode = password
 ```
 
+## Lecture de l'EVTX (journal de sécurité Windows)
+
+python-evtx décode chaque enregistrement du fichier binaire en XML ; le XML est
+ensuite lu avec `xml.etree.ElementTree`. On garde les événements
+d'authentification :
+
+| Événement | Signification | Action |
+|---|---|---|
+| 4624 | Ouverture de session réussie | `succes` |
+| 4625 | Échec d'ouverture de session | `echec` |
+| 4634 | Fermeture de session | `deconnexion` |
+
+Champs extraits : heure (`TimeCreated`), machine (`Computer`), compte
+(`TargetUserName`), IP et port source (`IpAddress`, `IpPort`), type d'ouverture
+(`LogonType` : 10 = Bureau à distance RDP, 5 = service…), poste de l'attaquant
+(`WorkstationName`) et codes d'erreur (`Status`, `SubStatus` : 0xc000006a = mauvais
+mot de passe, 0xc0000064 = compte inexistant). Une IP `-` (session locale) devient vide.
+
 ## Résultats sur les données du scénario
 
-Commande : `python -m pyhunter.ingestion --pcap data/attack.pcap --authlog data/auth.log`
+Commande : `python -m pyhunter.ingestion --pcap data/attack.pcap --authlog data/auth.log --evtx data/security.evtx`
 
 | Source | Résultat |
 |---|---|
@@ -69,6 +88,8 @@ Commande : `python -m pyhunter.ingestion --pcap data/attack.pcap --authlog data/
 | PCAP | IP la plus active après la victime : 10.0.0.66 avec 1 055 paquets (premier indice du scan) |
 | auth.log | 39 lignes, 0 ignorée : 31 échecs, 2 succès, 6 autres |
 | auth.log | 30 des 31 échecs viennent de 10.0.0.66 (premier indice du brute force) |
+| EVTX | 35 événements de `WIN-SRV01.lab.test` : 26 échecs 4625, 8 succès 4624, 1 déconnexion 4634 |
+| EVTX | 25 des 26 échecs viennent de 10.0.0.66 en RDP (LogonType 10) |
 
 ## Validation (pytest)
 

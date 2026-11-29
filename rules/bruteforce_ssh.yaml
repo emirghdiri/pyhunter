@@ -1,22 +1,24 @@
-# Règle de détection : force brute SSH
+# Règle de détection : force brute SSH (accès aux identifiants)
 - id: BF-001
   titre: Brute force SSH
   description: >
     Une même adresse IP accumule de nombreux échecs d'authentification en peu
     de temps. Si une connexion réussie suit, le compte est probablement compromis.
-  filtre:                       # quels événements regarder
+  filtre:
     categorie: authentification
     action: echec
-  grouper_par: ip_src           # on compte séparément pour chaque IP
-  mesure: nombre                # on compte le nombre d'échecs
-  seuil: 10                     # alerte à partir de 10 échecs...
-  fenetre: 60s                  # ... dans une fenêtre de 60 secondes
+    protocole: SSH              # les échecs Windows (RDP) ont leur propre règle BF-002
+  grouper_par: ip_src
+  mesure: nombre                # nombre d'échecs
+  seuil: 10
+  fenetre: 60s
   severite: haute
-  attack: [T1110]               # technique MITRE ATT&CK : Brute Force
+  attack: [T1110]
   escalade:                     # aggravation si l'attaque a réussi
     si_suivi_de:
       categorie: authentification
       action: succes
+      protocole: SSH
     dans: 5min                  # succès de la même IP dans les 5 minutes
     severite: critique
-    attack: [T1078]             # technique MITRE ATT&CK : Valid Accounts
+    attack: [T1078]

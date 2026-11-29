@@ -18,6 +18,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="PyHunter - test de la normalisation")
     parser.add_argument("--pcap")
     parser.add_argument("--authlog")
+    parser.add_argument("--evtx")
     parser.add_argument("--annee", type=int, default=None)
     parser.add_argument("--ip", help="n'afficher que la chronologie de cette IP source")
     parser.add_argument("--sans-scan", action="store_true",
@@ -25,10 +26,10 @@ def main(argv=None):
     parser.add_argument("--limite", type=int, default=25, help="nombre de lignes de chronologie")
     parser.add_argument("--json", action="store_true", help="afficher un Event au format JSON")
     args = parser.parse_args(argv)
-    if not args.pcap and not args.authlog:
-        parser.error("indiquer au moins --pcap ou --authlog")
+    if not (args.pcap or args.authlog or args.evtx):
+        parser.error("indiquer au moins --pcap, --authlog ou --evtx")
 
-    evenements = charger_evenements(args.pcap, args.authlog, args.annee)
+    evenements = charger_evenements(args.pcap, args.authlog, args.annee, args.evtx)
 
     print(f"=== Normalisation : {len(evenements)} événements (schéma commun Event) ===")
     print("Par source    :", dict(Counter(e.source for e in evenements)))
@@ -48,7 +49,7 @@ def main(argv=None):
         selection = [e for e in selection if e.ip_src == args.ip]
     if args.sans_scan:
         selection = [e for e in selection
-                     if not (e.categorie == "reseau" and e.port_dst not in (22, None))]
+                     if not (e.categorie == "reseau" and e.port_dst not in (22, 3389, None))]
     titre = f"Chronologie unifiée{' de ' + args.ip if args.ip else ''}"
     print(f"\n=== {titre} ({len(selection)} événements, {min(args.limite, len(selection))} affichés) ===")
     print(f"{'HEURE':<8} {'SOURCE':<8} {'CATEGORIE':<16} {'ACTION':<20} {'FLUX':<32} INFO")

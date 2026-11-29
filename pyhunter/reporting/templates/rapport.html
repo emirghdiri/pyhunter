@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyHunter – Rapport d'analyse</title>
+<style>
+  :root { --marine:#1f3a5f; --bleu:#2f5d8a; --fond:#f4f6f9; --texte:#1f2933; --gris:#6b7785; --bord:#d9dee5;
+          --critique:#b42318; --haute:#d9480f; --moyenne:#b7791f; --basse:#2b6cb0; --ok:#2f855a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--texte); background:var(--fond); font-size:15px; line-height:1.5; }
+  header { background:var(--marine); color:#fff; padding:28px 48px 24px; }
+  header h1 { margin:0; font-size:26px; letter-spacing:.3px; }
+  header p { margin:6px 0 0; color:#c9d6e6; font-size:14px; }
+  main { max-width:1180px; margin:0 auto; padding:24px 32px 48px; }
+  h2 { color:var(--marine); font-size:19px; margin:34px 0 12px; padding-bottom:6px; border-bottom:2px solid var(--marine); }
+  .cartes { display:grid; grid-template-columns:repeat(4, 1fr); gap:14px; }
+  .carte { background:#fff; border:1px solid var(--bord); border-radius:8px; padding:14px 18px; }
+  .carte .chiffre { font-size:28px; font-weight:700; color:var(--marine); }
+  .carte .libelle { color:var(--gris); font-size:13px; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:12px; color:#fff; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; }
+  .critique { background:var(--critique); } .haute { background:var(--haute); } .moyenne { background:var(--moyenne); } .basse { background:var(--basse); }
+  .repartition span { margin-right:8px; }
+  .alerte { background:#fff; border:1px solid var(--bord); border-left:6px solid var(--gris); border-radius:8px; padding:16px 20px; margin-bottom:14px; }
+  .alerte.s-critique { border-left-color:var(--critique); } .alerte.s-haute { border-left-color:var(--haute); }
+  .alerte.s-moyenne { border-left-color:var(--moyenne); } .alerte.s-basse { border-left-color:var(--basse); }
+  .alerte h3 { margin:0 0 6px; font-size:17px; }
+  .alerte .desc { color:var(--gris); margin:0 0 10px; font-size:14px; }
+  .alerte dl { display:grid; grid-template-columns:150px 1fr; gap:4px 12px; margin:0; font-size:14px; }
+  .alerte dt { color:var(--gris); }
+  .alerte dd { margin:0; }
+  .escalade { background:#fdecea; color:var(--critique); padding:6px 10px; border-radius:6px; font-weight:600; }
+  code, .mono { font-family:Consolas, "Courier New", monospace; font-size:13px; }
+  table { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--bord); border-radius:8px; overflow:hidden; font-size:14px; }
+  th { background:#e9eef4; color:var(--marine); text-align:left; padding:9px 12px; font-weight:600; }
+  td { padding:8px 12px; border-top:1px solid var(--bord); vertical-align:top; }
+  a { color:var(--bleu); }
+  .v-malveillant { color:var(--critique); font-weight:700; } .v-suspect { color:var(--haute); font-weight:700; }
+  .v-sain { color:var(--ok); font-weight:700; } .v-inconnu, .v-aucun { color:var(--gris); }
+  .chrono td:first-child { white-space:nowrap; font-family:Consolas, monospace; }
+  footer { color:var(--gris); font-size:12px; text-align:center; padding:20px; }
+  @media print { body { background:#fff; } .alerte, .carte { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>PyHunter – Rapport d'analyse</h1>
+  <p>Généré le $genere_le · mode $mode · sources : $sources</p>
+</header>
+<main>
+  <h2 id="resume">Résumé</h2>
+  <div class="cartes">
+    <div class="carte"><div class="chiffre">$nb_alertes</div><div class="libelle">alerte(s)</div>
+      <div class="repartition">$repartition</div></div>
+    <div class="carte"><div class="chiffre">$severite_max</div><div class="libelle">sévérité maximale</div></div>
+    <div class="carte"><div class="chiffre">$nb_evenements</div><div class="libelle">événements analysés<br>$periode</div></div>
+    <div class="carte"><div class="chiffre">$nb_iocs</div><div class="libelle">indicateur(s) de compromission</div></div>
+  </div>
+
+  <h2 id="alertes">Alertes</h2>
+  $alertes
+
+  <h2 id="mitre">Correspondance MITRE ATT&amp;CK</h2>
+  <table>
+    <tr><th>Technique</th><th>Nom</th><th>Tactique</th><th>Alertes</th></tr>
+    $mitre
+  </table>
+
+  <h2 id="iocs">Indicateurs de compromission (enrichissement VirusTotal)</h2>
+  <table>
+    <tr><th>Type</th><th>Valeur</th><th>Statut</th><th>Verdict</th><th>Détail</th></tr>
+    $iocs
+  </table>
+
+  <h2 id="chronologie">Chronologie de l'attaque</h2>
+  <table class="chrono">
+    <tr><th>Heure (UTC)</th><th>Règle</th><th>Événement</th></tr>
+    $chronologie
+  </table>
+
+  <h2 id="regles">Règles appliquées</h2>
+  <table>
+    <tr><th>Règle</th><th>Titre</th><th>Condition</th><th>Sévérité</th><th>ATT&amp;CK</th></tr>
+    $regles
+  </table>
+</main>
+<footer>PyHunter $version · module CyberOps · TEK-UP 2026–2027 · données synthétiques de laboratoire</footer>
+</body>
+</html>

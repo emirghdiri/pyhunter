@@ -9,8 +9,8 @@ la classe `Event`, puis les fusionne dans une **chronologie unifiée** triée pa
 
 Intérêt : les règles de détection (étape suivante) ne travaillent que sur des
 `Event`. Elles sont écrites une seule fois et fonctionnent quelle que soit la
-source ; ajouter une nouvelle source (par exemple EVTX) ne demande qu'un nouveau
-convertisseur, sans toucher aux règles.
+source ; l'ajout de la source Windows (EVTX) n'a demandé qu'un nouveau
+convertisseur (`normaliser_evtx`), sans toucher au moteur de détection.
 
 | Fichier | Rôle |
 |---|---|
@@ -47,6 +47,13 @@ convertisseur, sans toucher aux règles.
 | Ligne `Accepted password` | `succes` |
 | Ligne `Invalid user` | `utilisateur_invalide` |
 | Autre ligne (CRON, sudo, PAM) | `autre` (catégorie `systeme`) |
+| Événement Windows 4625 / 4624 / 4634 | `echec` / `succes` / `deconnexion` (catégorie `authentification`) |
+
+Pour un événement Windows : `source = evtx`, `hote` = nom de la machine,
+`utilisateur` = compte visé, `ip_src` / `port_src` = poste distant ; si le
+LogonType vaut 10, `protocole = RDP` et `port_dst = 3389`. L'identifiant
+d'événement, le LogonType et les codes d'erreur sont conservés dans `details`.
+La référence de traçabilité est `evtx#<numéro d'enregistrement>`.
 
 Contrôles de qualité appliqués : toutes les dates sont converties en **UTC** ;
 les adresses IP sont **validées** (une IP invalide devient vide) ; les domaines

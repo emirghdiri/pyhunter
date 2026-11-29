@@ -6,10 +6,10 @@
     nombre de ports différents en peu de temps.
   filtre:                       # événements concernés
     categorie: reseau
-    action: tentative_connexion # un SYN seul (traduit par la normalisation d'Amir)
+    action: tentative_connexion
   grouper_par: ip_src           # on compte séparément pour chaque IP source
   mesure: distincts port_dst    # nombre de ports DIFFÉRENTS visés
   seuil: 100                    # alerte à partir de 100 ports différents...
   fenetre: 60s                  # ... dans une fenêtre de 60 secondes
   severite: moyenne
-  attack: [T1046]               # technique MITRE ATT&CK : Network Service Discovery
+  attack: [T1046]

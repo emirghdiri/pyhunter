@@ -1,9 +1,10 @@
 """
 PyHunter - Étape 0 : génération des données synthétiques de laboratoire.
 
-Ce script FABRIQUE deux fichiers de traces contenant une attaque simulée :
-  - data/attack.pcap : capture réseau (paquets créés avec scapy, jamais envoyés)
-  - data/auth.log    : journal d'authentification SSH au format syslog Linux
+Ce script FABRIQUE trois fichiers de traces contenant une attaque simulée :
+  - data/attack.pcap   : capture réseau (paquets créés avec scapy, jamais envoyés)
+  - data/auth.log      : journal d'authentification SSH au format syslog Linux
+  - data/security.evtx : journal de sécurité Windows (format binaire .evtx)
 
 Il écrit aussi data/ground_truth.json : la liste des attaques cachées dans
 les fichiers (la "réponse attendue"), utilisée plus tard par les tests pytest.
@@ -22,6 +23,9 @@ import string
 from datetime import datetime, timezone
 from pathlib import Path
 
+from datetime import timedelta
+
+from evtx_writer import EcrivainEvtx
 from scapy.all import DNS, DNSQR, DNSRR, IP, TCP, UDP, Ether, wrpcap
 
 # --------------------------------------------------------------------------
@@ -39,6 +43,8 @@ SITES_WEB = ["203.0.113.10", "203.0.113.25", "198.51.100.7"]  # RFC 5737
 DOMAINES_NORMAUX = ["www.ubuntu.test", "security.ubuntu.test", "api.github.test",
                     "pypi.test", "cdn.jsdelivr.test", "ntp.lab.test"]
 DOMAINE_C2 = "lab-c2.test"     # domaine de commande et contrôle (C2) de l'attaquant
+SERVEUR_WIN = "WIN-SRV01.lab.test"  # serveur Windows du labo (10.0.0.30), Bureau à distance ouvert
+DOMAINE_WIN = "LAB"
 
 DEBUT = datetime(2026, 11, 20, 9, 0, 0, tzinfo=timezone.utc)
 T0 = DEBUT.timestamp()         # 09:00:00
@@ -48,6 +54,7 @@ T_SCAN = 5 * 60                # 09:05:00 scan de ports
 T_BRUTE = 7 * 60               # 09:07:00 brute force SSH
 T_SUCCES = 8 * 60 + 10         # 09:08:10 connexion réussie de l'attaquant
 T_DNS_C2 = 15 * 60             # 09:15:00 balises DNS vers le C2
+T_RDP = 20 * 60                # 09:20:00 brute force RDP sur le serveur Windows
 
 DOSSIER = Path(__file__).resolve().parent
 MAC_VICTIME = "08:00:27:aa:00:10"
@@ -203,6 +210,57 @@ def journal_auth(n_tentatives):
 
 
 # --------------------------------------------------------------------------
+# 6) Journal de sécurité Windows (security.evtx) : brute force RDP (T1110)
+# --------------------------------------------------------------------------
+def journal_windows(n_tentatives=25):
+    w = EcrivainEvtx()
+
+    def quand(secondes):
+        return DEBUT + timedelta(seconds=secondes)
+
+    # Bruit normal : ouvertures de session du système (services) toutes les 5 minutes
+    for minute in range(0, 31, 5):
+        w.ajouter(4624, quand(minute * 60 + 1), SERVEUR_WIN, {
+            "SubjectUserSid": "S-1-5-18", "SubjectUserName": "WIN-SRV01$",
+            "TargetUserName": "SYSTEM", "TargetDomainName": "NT AUTHORITY",
+            "TargetUserSid": "S-1-5-18", "TargetLogonId": "0x3e7", "LogonType": "5", "LogonProcessName": "Advapi",
+            "SubjectDomainName": DOMAINE_WIN, "SubjectLogonId": "0x3e7", "ElevatedToken": "%%1842",
+            "ProcessId": "0x2a4", "ProcessName": "C:\\Windows\\System32\\services.exe",
+            "AuthenticationPackageName": "Negotiate", "WorkstationName": "-",
+            "IpAddress": "-", "IpPort": "-"})
+
+    # Administrateur légitime : faute de frappe puis connexion RDP à 09:03, déconnexion à 09:12
+    commun = {"TargetUserName": "ahmed", "TargetDomainName": DOMAINE_WIN, "LogonType": "10",
+              "ProcessId": "0x2b8", "ProcessName": "C:\\Windows\\System32\\winlogon.exe",
+              "LogonProcessName": "User32", "AuthenticationPackageName": "Negotiate",
+              "WorkstationName": "PC-ADMIN", "IpAddress": UTILISATEUR_LEGIT, "IpPort": "53110"}
+    w.ajouter(4625, quand(175), SERVEUR_WIN, dict(commun, SubjectUserSid="S-1-0-0",
+              Status="0xc000006d", FailureReason="%%2313", SubStatus="0xc000006a"))
+    w.ajouter(4624, quand(180), SERVEUR_WIN, dict(commun, SubjectUserSid="S-1-5-18",
+              SubjectUserName="WIN-SRV01$", SubjectDomainName=DOMAINE_WIN, SubjectLogonId="0x3e7",
+              TargetUserSid="S-1-5-21-3623811015-3361044348-30300820-1104", TargetLogonId="0x2a1f04"))
+    w.ajouter(4634, quand(720), SERVEUR_WIN, {"TargetUserSid": "S-1-5-21-3623811015-3361044348-30300820-1104",
+              "TargetUserName": "ahmed", "TargetDomainName": DOMAINE_WIN,
+              "TargetLogonId": "0x2a1f04", "LogonType": "10"})
+
+    # Attaque : l'attaquant essaie des comptes courants en Bureau à distance, sans succès
+    comptes = ["Administrateur", "administrator", "admin", "backup", "svc_sql"]
+    existants = {"Administrateur", "admin"}
+    for i in range(n_tentatives):
+        compte = comptes[i % len(comptes)]
+        w.ajouter(4625, quand(T_RDP + i * 2), SERVEUR_WIN, {
+            "SubjectUserSid": "S-1-0-0", "TargetUserName": compte, "TargetDomainName": DOMAINE_WIN,
+            "Status": "0xc000006d", "FailureReason": "%%2313",
+            # 0xc000006a : mauvais mot de passe ; 0xc0000064 : compte inexistant
+            "SubStatus": "0xc000006a" if compte in existants else "0xc0000064",
+            "LogonType": "10", "LogonProcessName": "User32", "AuthenticationPackageName": "Negotiate",
+            "WorkstationName": "KALI", "ProcessId": "0x2b8", "ProcessName": "C:\\Windows\\System32\\winlogon.exe",
+            "IpAddress": ATTAQUANT, "IpPort": str(40000 + i * 7)})
+
+    return w.enregistrer(DOSSIER / "security.evtx")
+
+
+# --------------------------------------------------------------------------
 # Programme principal
 # --------------------------------------------------------------------------
 def main():
@@ -216,6 +274,9 @@ def main():
 
     lignes = journal_auth(n_tentatives)
     (DOSSIER / "auth.log").write_text("\n".join(lignes) + "\n", encoding="utf-8")
+
+    n_rdp = 25
+    n_evtx = journal_windows(n_rdp)
 
     def heure(s):
         return datetime.fromtimestamp(T0 + s, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -234,16 +295,21 @@ def main():
             {"id": "DNS-001", "type": "dns_suspect", "source": "attack.pcap",
              "ip_source": VICTIME, "debut": heure(T_DNS_C2), "requetes": len(domaines_c2),
              "domaine_c2": DOMAINE_C2, "exemples": domaines_c2[:3], "attack": "T1071.004"},
+            {"id": "BF-002", "type": "brute_force_rdp", "source": "security.evtx",
+             "ip_source": ATTAQUANT, "machine": SERVEUR_WIN, "debut": heure(T_RDP),
+             "echecs": n_rdp, "evenement": 4625, "logon_type": 10, "succes": False, "attack": "T1110"},
         ],
     }
     (DOSSIER / "ground_truth.json").write_text(json.dumps(verite, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print(f"[+] attack.pcap       : {len(paquets)} paquets")
     print(f"[+] auth.log          : {len(lignes)} lignes")
+    print(f"[+] security.evtx    : {n_evtx} événements Windows")
     print(f"[+] ground_truth.json : {len(verite['attaques'])} attaques cachées")
     print(f"    - Scan de ports   : {ATTAQUANT} -> {VICTIME}, 1024 ports, {heure(T_SCAN)}")
     print(f"    - Brute force SSH : {n_tentatives} échecs puis succès sur 'admin', {heure(T_BRUTE)}")
     print(f"    - DNS suspect     : {len(domaines_c2)} requêtes vers *.{DOMAINE_C2}, {heure(T_DNS_C2)}")
+    print(f"    - Brute force RDP : {n_rdp} échecs 4625 sur {SERVEUR_WIN}, {heure(T_RDP)}")
 
 
 if __name__ == "__main__":

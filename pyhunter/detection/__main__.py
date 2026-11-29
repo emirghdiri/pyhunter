@@ -16,7 +16,6 @@ ETIQUETTES = {"critique": "CRITIQUE", "haute": "HAUTE", "moyenne": "MOYENNE", "b
 
 
 def principaux(details, champ, n=5):
-    """Texte des valeurs les plus fréquentes d'un champ, ex. 'root (6), admin (6)'."""
     if champ not in details:
         return ""
     d = details[champ]
@@ -27,19 +26,20 @@ def principaux(details, champ, n=5):
 
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")   # accents corrects dans la console Windows
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description="PyHunter - test de la détection")
     parser.add_argument("--pcap")
     parser.add_argument("--authlog")
+    parser.add_argument("--evtx")
     parser.add_argument("--rules", default="rules", help="fichier ou dossier de règles YAML")
     parser.add_argument("--annee", type=int, default=None)
     parser.add_argument("--json", action="store_true", help="afficher les alertes au format JSON")
     args = parser.parse_args(argv)
-    if not args.pcap and not args.authlog:
-        parser.error("indiquer au moins --pcap ou --authlog")
+    if not (args.pcap or args.authlog or args.evtx):
+        parser.error("indiquer au moins --pcap, --authlog ou --evtx")
 
     regles = charger_regles(args.rules)
-    evenements = charger_evenements(args.pcap, args.authlog, args.annee)
+    evenements = charger_evenements(args.pcap, args.authlog, args.annee, args.evtx)
     alertes = detecter(evenements, regles)
 
     if args.json:

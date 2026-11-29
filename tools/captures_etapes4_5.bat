@@ -1,0 +1,3 @@
+@echo off
+echo PyHunter : captures des etapes 4 et 5 en cours (environ 2 minutes)...
+powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Minimized -File "%~dp0captures_etapes4_5.ps1"

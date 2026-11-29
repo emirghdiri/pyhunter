@@ -1,7 +1,7 @@
 """
 Étape 2 du pipeline : normalisation.
 
-Convertit les enregistrements bruts produits par l'ingestion (dictionnaires
+Convertit les enregistrements bruts produits par l'ingestion (PCAP, auth.log, EVTX) (dictionnaires
 dont les champs dépendent de la source) en objets Event du schéma commun,
 puis les fusionne dans une chronologie unique triée par heure.
 """
@@ -9,7 +9,7 @@ puis les fusionne dans une chronologie unique triée par heure.
 import ipaddress
 from datetime import timezone
 
-from ..ingestion import lire_authlog, lire_pcap
+from ..ingestion import lire_authlog, lire_evtx, lire_pcap
 from ..models import Event
 
 
@@ -92,7 +92,35 @@ def normaliser_ligne_auth(brut):
     )
 
 
-NORMALISEURS = {"pcap": normaliser_paquet, "auth.log": normaliser_ligne_auth}
+def normaliser_evtx(brut):
+    """Événement Windows (.evtx) -> Event. LogonType 10 = Bureau à distance (RDP, port 3389)."""
+    action = brut.get("action", "autre")
+    rdp = brut.get("type_ouverture") == 10
+    return Event(
+        horodatage=_en_utc(brut["horodatage"]),
+        source="evtx",
+        categorie="authentification" if action != "autre" else "systeme",
+        action=action,
+        ip_src=_ip_valide(brut.get("ip_src")),
+        port_src=brut.get("port_src"),
+        port_dst=3389 if rdp else None,
+        protocole="RDP" if rdp else None,
+        utilisateur=brut.get("utilisateur"),
+        hote=brut.get("ordinateur"),
+        details={
+            "id_evenement": brut.get("id_evenement"),
+            "type_ouverture": brut.get("type_ouverture"),
+            "moyen": brut.get("moyen"),
+            "domaine_cible": brut.get("domaine_cible"),
+            "poste": brut.get("poste"),
+            "statut": brut.get("statut"),
+            "sous_statut": brut.get("sous_statut"),
+        },
+        reference=f"evtx#{brut.get('numero')}",
+    )
+
+
+NORMALISEURS = {"pcap": normaliser_paquet, "auth.log": normaliser_ligne_auth, "evtx": normaliser_evtx}
 
 
 def normaliser(enregistrements):
@@ -107,11 +135,13 @@ def normaliser(enregistrements):
     return evenements
 
 
-def charger_evenements(pcap=None, authlog=None, annee=None):
+def charger_evenements(pcap=None, authlog=None, annee=None, evtx=None):
     """Raccourci : ingestion + normalisation des fichiers fournis."""
     bruts = []
     if pcap:
         bruts += lire_pcap(pcap)
     if authlog:
         bruts += lire_authlog(authlog, annee=annee)
+    if evtx:
+        bruts += lire_evtx(evtx)
     return normaliser(bruts)

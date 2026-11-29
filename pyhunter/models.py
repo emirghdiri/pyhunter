@@ -95,9 +95,9 @@ class Alerte:
     iocs: list = field(default_factory=list)         # indicateurs de compromission
     references: list = field(default_factory=list)   # preuves : "auth.log#12", "pcap#1234"...
     escalade: Optional[str] = None                   # raison de l'aggravation, le cas échéant
+    enrichissement: list = field(default_factory=list)  # résultats VirusTotal (étape 4)
 
     def vers_dict(self):
-        """Version sérialisable en JSON (dates au format ISO 8601)."""
         d = asdict(self)
         d["debut"] = self.debut.isoformat()
         d["fin"] = self.fin.isoformat()

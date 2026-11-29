@@ -9,10 +9,10 @@
     categorie: dns
     action: requete_dns
     longueur_sous_domaine: {min: 12}    # sous-domaine d'au moins 12 caractères
-    entropie_sous_domaine: {min: 3.2}   # caractères très variés (aléatoires)  # caractères très variés (aléatoires)
+    entropie_sous_domaine: {min: 3.2}   # caractères très variés (aléatoires)
   grouper_par: domaine_parent           # ex. lab-c2.test
   mesure: nombre
   seuil: 5
   fenetre: 10min
   severite: haute
-  attack: [T1071.004]                   # technique MITRE ATT&CK : DNS (commande et contrôle)
+  attack: [T1071.004]
